@@ -1,0 +1,9 @@
+.venv*/
+.deps/
+.local/
+__pycache__/
+*.pyc
+*.cache
+*.log
+~$*
+.env

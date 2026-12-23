@@ -1,0 +1,26 @@
+{
+  "train": {
+    "images": 197,
+    "objects": {
+      "bicycle": 156,
+      "horse": 178,
+      "daisy": 32
+    }
+  },
+  "val": {
+    "images": 43,
+    "objects": {
+      "horse": 26,
+      "bicycle": 27,
+      "daisy": 7
+    }
+  },
+  "test": {
+    "images": 43,
+    "objects": {
+      "bicycle": 59,
+      "horse": 42,
+      "daisy": 7
+    }
+  }
+}

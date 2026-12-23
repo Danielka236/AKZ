@@ -1,0 +1,56 @@
+[
+  {
+    "operation": "rotation",
+    "angle": -30,
+    "width": 1673,
+    "height": 1776
+  },
+  {
+    "operation": "rotation",
+    "angle": 45,
+    "width": 1785,
+    "height": 1785
+  },
+  {
+    "operation": "rotation",
+    "angle": 90,
+    "width": 1402,
+    "height": 1122
+  },
+  {
+    "operation": "contrast",
+    "alpha": 0.5,
+    "beta": 0,
+    "clipped_channel_values_percent": 0.0
+  },
+  {
+    "operation": "contrast",
+    "alpha": 1.0,
+    "beta": 0,
+    "clipped_channel_values_percent": 0.0
+  },
+  {
+    "operation": "contrast",
+    "alpha": 1.5,
+    "beta": 0,
+    "clipped_channel_values_percent": 47.29857100839731
+  },
+  {
+    "operation": "contrast",
+    "alpha": 2.0,
+    "beta": 0,
+    "clipped_channel_values_percent": 56.406623082380406
+  },
+  {
+    "operation": "contrast",
+    "alpha": 1.5,
+    "beta": -40,
+    "clipped_channel_values_percent": 71.45087274524214
+  },
+  {
+    "operation": "contrast",
+    "alpha": 1.5,
+    "beta": 40,
+    "clipped_channel_values_percent": 52.3975595512056
+  }
+]

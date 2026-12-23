@@ -1,0 +1,1212 @@
+<!doctype html><html lang='ru'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Лабораторная 2 — YOLO26 — вариант 5</title><style>body{font:16px/1.6 Arial,sans-serif;max-width:1100px;margin:40px auto;padding:0 24px;color:#1e293b}h1,h2{line-height:1.25}h2{margin-top:40px}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:7px 10px;border:1px solid #cbd5e1;text-align:left}th{background:#eff6ff}tr:nth-child(even){background:#f8fafc}figure{margin:24px 0}img{max-width:100%;height:auto}figcaption{padding:12px;background:#f1f5f9}a{color:#1d4ed8}code{background:#f1f5f9}pre{padding:16px;background:#f1f5f9;overflow:auto;font-size:12px;line-height:1.5}details{margin:32px 0}summary{cursor:pointer;font-weight:bold}@media print{body{margin:0}figure,table{break-inside:avoid}}</style><body><h1>Лабораторная работа № 2. Вариант 5</h1>
+<p>Обнаружение лошадей и коров с помощью <strong>yolo26s.pt</strong>.</p>
+<h2>Цель</h2>
+<p>Изучить обнаружение объектов, оценить точность и полноту, выбрать порог уверенности и реализовать фильтрацию классов horse/cow.</p>
+<h2>Методика</h2>
+<p>Вместо YOLOv4 по условию пользователя применяется предобученная YOLO26. Darknet cfg/weights и ручной разбор выходов заменены API Ultralytics. Размер входа: 640; устройство: cpu; Ultralytics 8.4.183, PyTorch 2.14.1. Режим end-to-end: False; NMS IoU: 0.7.</p>
+<p>Используется COCO <strong>val2017</strong>: test2017 из методички не имеет открытой эталонной разметки. 10 изображений выбраны по разметке до запуска модели, seed=42; в каждой сцене &gt;=3 классов. Выборка ориентирована на лошадей и коров и не является случайной оценкой всего COCO.</p>
+<p>TP требует правильный класс и IoU &gt;= 0.5. Предсказания сопоставляются с ещё не занятыми GT по убыванию confidence; каждый обычный GT даёт не более одного TP. Непарные рамки дают FP, ненайденные обычные GT дают FN. Crowd-области не входят в FN; попадания в crowd того же класса игнорируются при достаточном IoA. При нулевом знаменателе метрика равна 0.</p>
+<p>Precision = TP/(TP+FP), Recall = TP/(TP+FN), F1 = 2PR/(P+R). Итоги ниже получены суммированием TP/FP/FN по всем изображениям (micro). Это учебные метрики при фиксированном IoU, не COCO mAP.</p>
+<h2>Результаты для всех классов</h2>
+<table>
+<thead>
+<tr>
+  <th>Порог</th>
+  <th>TP</th>
+  <th>FP</th>
+  <th>FN</th>
+  <th>Precision</th>
+  <th>Recall</th>
+  <th>F1</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>0.30</td>
+  <td>89</td>
+  <td>18</td>
+  <td>81</td>
+  <td>0.832</td>
+  <td>0.524</td>
+  <td>0.643</td>
+</tr>
+<tr>
+  <td>0.50</td>
+  <td>64</td>
+  <td>1</td>
+  <td>106</td>
+  <td>0.985</td>
+  <td>0.376</td>
+  <td>0.545</td>
+</tr>
+<tr>
+  <td>0.70</td>
+  <td>35</td>
+  <td>1</td>
+  <td>135</td>
+  <td>0.972</td>
+  <td>0.206</td>
+  <td>0.340</td>
+</tr>
+<tr>
+  <td>0.90</td>
+  <td>4</td>
+  <td>0</td>
+  <td>166</td>
+  <td>1.000</td>
+  <td>0.024</td>
+  <td>0.046</td>
+</tr>
+</tbody>
+</table>
+<p>Выбран порог <strong>0.30</strong> по наибольшему micro F1. При равенстве выбираются большая precision и затем меньший порог. Порог подобран на этих же 10 сценах, поэтому результат является результатом подбора параметров, а не независимой тестовой оценкой.</p>
+<p>Подробные данные: <a href="metrics.csv">metrics.csv</a>; таблица p/r по форме методички: <a href="metrics_table.csv">metrics_table.csv</a>; исходные числа и рамки: <a href="results.json">results.json</a>.</p>
+<h2>Таблица по изображениям</h2>
+<table>
+<thead>
+<tr>
+  <th>Порог</th>
+  <th>Изображение</th>
+  <th>TP</th>
+  <th>FP</th>
+  <th>FN</th>
+  <th>P</th>
+  <th>R</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>0.30</td>
+  <td>000000114907.jpg</td>
+  <td>7</td>
+  <td>1</td>
+  <td>8</td>
+  <td>0.875</td>
+  <td>0.467</td>
+</tr>
+<tr>
+  <td>0.30</td>
+  <td>000000223188.jpg</td>
+  <td>1</td>
+  <td>1</td>
+  <td>2</td>
+  <td>0.500</td>
+  <td>0.333</td>
+</tr>
+<tr>
+  <td>0.30</td>
+  <td>000000389451.jpg</td>
+  <td>10</td>
+  <td>3</td>
+  <td>7</td>
+  <td>0.769</td>
+  <td>0.588</td>
+</tr>
+<tr>
+  <td>0.30</td>
+  <td>000000276024.jpg</td>
+  <td>8</td>
+  <td>1</td>
+  <td>1</td>
+  <td>0.889</td>
+  <td>0.889</td>
+</tr>
+<tr>
+  <td>0.30</td>
+  <td>000000555050.jpg</td>
+  <td>9</td>
+  <td>4</td>
+  <td>9</td>
+  <td>0.692</td>
+  <td>0.500</td>
+</tr>
+<tr>
+  <td>0.30</td>
+  <td>000000166747.jpg</td>
+  <td>11</td>
+  <td>1</td>
+  <td>6</td>
+  <td>0.917</td>
+  <td>0.647</td>
+</tr>
+<tr>
+  <td>0.30</td>
+  <td>000000016228.jpg</td>
+  <td>15</td>
+  <td>2</td>
+  <td>5</td>
+  <td>0.882</td>
+  <td>0.750</td>
+</tr>
+<tr>
+  <td>0.30</td>
+  <td>000000462904.jpg</td>
+  <td>17</td>
+  <td>4</td>
+  <td>21</td>
+  <td>0.810</td>
+  <td>0.447</td>
+</tr>
+<tr>
+  <td>0.30</td>
+  <td>000000181753.jpg</td>
+  <td>5</td>
+  <td>1</td>
+  <td>9</td>
+  <td>0.833</td>
+  <td>0.357</td>
+</tr>
+<tr>
+  <td>0.30</td>
+  <td>000000213547.jpg</td>
+  <td>6</td>
+  <td>0</td>
+  <td>13</td>
+  <td>1.000</td>
+  <td>0.316</td>
+</tr>
+<tr>
+  <td>0.50</td>
+  <td>000000114907.jpg</td>
+  <td>6</td>
+  <td>0</td>
+  <td>9</td>
+  <td>1.000</td>
+  <td>0.400</td>
+</tr>
+<tr>
+  <td>0.50</td>
+  <td>000000223188.jpg</td>
+  <td>1</td>
+  <td>1</td>
+  <td>2</td>
+  <td>0.500</td>
+  <td>0.333</td>
+</tr>
+<tr>
+  <td>0.50</td>
+  <td>000000389451.jpg</td>
+  <td>7</td>
+  <td>0</td>
+  <td>10</td>
+  <td>1.000</td>
+  <td>0.412</td>
+</tr>
+<tr>
+  <td>0.50</td>
+  <td>000000276024.jpg</td>
+  <td>8</td>
+  <td>0</td>
+  <td>1</td>
+  <td>1.000</td>
+  <td>0.889</td>
+</tr>
+<tr>
+  <td>0.50</td>
+  <td>000000555050.jpg</td>
+  <td>8</td>
+  <td>0</td>
+  <td>10</td>
+  <td>1.000</td>
+  <td>0.444</td>
+</tr>
+<tr>
+  <td>0.50</td>
+  <td>000000166747.jpg</td>
+  <td>8</td>
+  <td>0</td>
+  <td>9</td>
+  <td>1.000</td>
+  <td>0.471</td>
+</tr>
+<tr>
+  <td>0.50</td>
+  <td>000000016228.jpg</td>
+  <td>4</td>
+  <td>0</td>
+  <td>16</td>
+  <td>1.000</td>
+  <td>0.200</td>
+</tr>
+<tr>
+  <td>0.50</td>
+  <td>000000462904.jpg</td>
+  <td>13</td>
+  <td>0</td>
+  <td>25</td>
+  <td>1.000</td>
+  <td>0.342</td>
+</tr>
+<tr>
+  <td>0.50</td>
+  <td>000000181753.jpg</td>
+  <td>5</td>
+  <td>0</td>
+  <td>9</td>
+  <td>1.000</td>
+  <td>0.357</td>
+</tr>
+<tr>
+  <td>0.50</td>
+  <td>000000213547.jpg</td>
+  <td>4</td>
+  <td>0</td>
+  <td>15</td>
+  <td>1.000</td>
+  <td>0.211</td>
+</tr>
+<tr>
+  <td>0.70</td>
+  <td>000000114907.jpg</td>
+  <td>3</td>
+  <td>0</td>
+  <td>12</td>
+  <td>1.000</td>
+  <td>0.200</td>
+</tr>
+<tr>
+  <td>0.70</td>
+  <td>000000223188.jpg</td>
+  <td>1</td>
+  <td>1</td>
+  <td>2</td>
+  <td>0.500</td>
+  <td>0.333</td>
+</tr>
+<tr>
+  <td>0.70</td>
+  <td>000000389451.jpg</td>
+  <td>4</td>
+  <td>0</td>
+  <td>13</td>
+  <td>1.000</td>
+  <td>0.235</td>
+</tr>
+<tr>
+  <td>0.70</td>
+  <td>000000276024.jpg</td>
+  <td>6</td>
+  <td>0</td>
+  <td>3</td>
+  <td>1.000</td>
+  <td>0.667</td>
+</tr>
+<tr>
+  <td>0.70</td>
+  <td>000000555050.jpg</td>
+  <td>4</td>
+  <td>0</td>
+  <td>14</td>
+  <td>1.000</td>
+  <td>0.222</td>
+</tr>
+<tr>
+  <td>0.70</td>
+  <td>000000166747.jpg</td>
+  <td>4</td>
+  <td>0</td>
+  <td>13</td>
+  <td>1.000</td>
+  <td>0.235</td>
+</tr>
+<tr>
+  <td>0.70</td>
+  <td>000000016228.jpg</td>
+  <td>2</td>
+  <td>0</td>
+  <td>18</td>
+  <td>1.000</td>
+  <td>0.100</td>
+</tr>
+<tr>
+  <td>0.70</td>
+  <td>000000462904.jpg</td>
+  <td>4</td>
+  <td>0</td>
+  <td>34</td>
+  <td>1.000</td>
+  <td>0.105</td>
+</tr>
+<tr>
+  <td>0.70</td>
+  <td>000000181753.jpg</td>
+  <td>4</td>
+  <td>0</td>
+  <td>10</td>
+  <td>1.000</td>
+  <td>0.286</td>
+</tr>
+<tr>
+  <td>0.70</td>
+  <td>000000213547.jpg</td>
+  <td>3</td>
+  <td>0</td>
+  <td>16</td>
+  <td>1.000</td>
+  <td>0.158</td>
+</tr>
+<tr>
+  <td>0.90</td>
+  <td>000000114907.jpg</td>
+  <td>0</td>
+  <td>0</td>
+  <td>15</td>
+  <td>0.000</td>
+  <td>0.000</td>
+</tr>
+<tr>
+  <td>0.90</td>
+  <td>000000223188.jpg</td>
+  <td>0</td>
+  <td>0</td>
+  <td>3</td>
+  <td>0.000</td>
+  <td>0.000</td>
+</tr>
+<tr>
+  <td>0.90</td>
+  <td>000000389451.jpg</td>
+  <td>0</td>
+  <td>0</td>
+  <td>17</td>
+  <td>0.000</td>
+  <td>0.000</td>
+</tr>
+<tr>
+  <td>0.90</td>
+  <td>000000276024.jpg</td>
+  <td>0</td>
+  <td>0</td>
+  <td>9</td>
+  <td>0.000</td>
+  <td>0.000</td>
+</tr>
+<tr>
+  <td>0.90</td>
+  <td>000000555050.jpg</td>
+  <td>1</td>
+  <td>0</td>
+  <td>17</td>
+  <td>1.000</td>
+  <td>0.056</td>
+</tr>
+<tr>
+  <td>0.90</td>
+  <td>000000166747.jpg</td>
+  <td>0</td>
+  <td>0</td>
+  <td>17</td>
+  <td>0.000</td>
+  <td>0.000</td>
+</tr>
+<tr>
+  <td>0.90</td>
+  <td>000000016228.jpg</td>
+  <td>1</td>
+  <td>0</td>
+  <td>19</td>
+  <td>1.000</td>
+  <td>0.050</td>
+</tr>
+<tr>
+  <td>0.90</td>
+  <td>000000462904.jpg</td>
+  <td>0</td>
+  <td>0</td>
+  <td>38</td>
+  <td>0.000</td>
+  <td>0.000</td>
+</tr>
+<tr>
+  <td>0.90</td>
+  <td>000000181753.jpg</td>
+  <td>1</td>
+  <td>0</td>
+  <td>13</td>
+  <td>1.000</td>
+  <td>0.071</td>
+</tr>
+<tr>
+  <td>0.90</td>
+  <td>000000213547.jpg</td>
+  <td>1</td>
+  <td>0</td>
+  <td>18</td>
+  <td>1.000</td>
+  <td>0.053</td>
+</tr>
+</tbody>
+</table>
+<h2>Три худших результата</h2><p>Зелёные: TP; красные: FP; оранжевые: FN; серые: ignore.</p><figure><img src='worst/000000223188.jpg' alt='Анализ ошибок'><figcaption>000000223188.jpg: TP=1, FP=1, FN=2, F1=0.400. Пропущенные классы: clock, cow. Ложные обнаружения: elephant. На изображении человек сидит на скульптуре животного. Модель определила её как elephant (FP), тогда как в COCO она размечена как cow (FN). Часы на запястье, размеченные классом clock, также пропущены. Вероятные факторы ошибки: нестандартная форма и материал скульптуры, а также малый размер часов. Эталонная разметка сохранена без исправлений.</figcaption></figure><figure><img src='worst/000000213547.jpg' alt='Анализ ошибок'><figcaption>000000213547.jpg: TP=6, FP=0, FN=13, F1=0.480. Пропущенные классы: bottle, clock. Ложные обнаружения: нет. Правильно найдены два человека, холодильник, торт и игрушечная лошадь. Основная часть пропусков приходится на маленькие бутылки за стеклом холодильника; также пропущены часы в верхней части кадра. Вероятные факторы: малый размер объектов, плотное расположение бутылок, стекло и частичное обрезание часов границей изображения.</figcaption></figure><figure><img src='worst/000000181753.jpg' alt='Анализ ошибок'><figcaption>000000181753.jpg: TP=5, FP=1, FN=9, F1=0.500. Пропущенные классы: book, bowl, couch, cup, dining table. Ложные обнаружения: potted plant. Лошадь на картине найдена правильно. Пропущены несколько небольших предметов на столе, сам стол и часть мягкой мебели. Букет цветов получил дополнительное предсказание potted plant (FP), хотя в разметке есть vase. Вероятные факторы: слабая различимость границ стола и предметов, перекрытия и визуальное сходство букета в вазе с растением в горшке.</figcaption></figure><h2>Вариант 5: лошадь и корова</h2><p>Слева все GT сцены, справа только horse/cow.</p><figure><img src='comparison/000000430073.jpg' alt='GT и вариант 5'><figcaption>000000430073.jpg: 7 классов по GT (chair, cow, cup, dining table, handbag, motorcycle, person). Для horse/cow: TP=1, FP=0, FN=0.</figcaption></figure><figure><img src='comparison/000000166747.jpg' alt='GT и вариант 5'><figcaption>000000166747.jpg: 5 классов по GT (bench, handbag, horse, person, truck). Для horse/cow: TP=1, FP=0, FN=0.</figcaption></figure><figure><img src='comparison/000000462904.jpg' alt='GT и вариант 5'><figcaption>000000462904.jpg: 6 классов по GT (chair, dining table, horse, person, potted plant, umbrella). Для horse/cow: TP=1, FP=0, FN=0.</figcaption></figure><h2>Выводы</h2>
+<p>На выбранных 10 изображениях лучший F1=0.643 получен при confidence=0.30: precision=0.832, recall=0.524. Повышение confidence отбрасывает менее уверенные предсказания, включая часть правильных. Precision при этом не обязана расти монотонно. В варианте 5 применяется фильтр classes=[17,19]; результаты содержат только horse и cow. Ограничения: малая тематическая выборка, подбор порога на той же выборке, возможные маленькие, перекрытые и нестандартно изображённые объекты. Конкретные причины ошибок нужно подтверждать по иллюстрациям; список FP/FN сам по себе не доказывает причину.</p>
+<h2>Источники и код</h2>
+<ul>
+<li><a href="https://docs.ultralytics.com/models/yolo26/">YOLO26</a></li>
+<li><a href="https://docs.ultralytics.com/datasets/detect/coco/">COCO</a></li>
+<li>Код: main.py, lab2/data.py, lab2/metrics.py, lab2/pipeline.py, lab2/render.py.</li>
+<li>Идентификаторы и источники изображений: data/manifest.json.</li>
+</ul>
+<details><summary>Листинг программы</summary><h2>Листинг программы</h2>
+<h3>main.py</h3>
+<pre><code class="language-python">&quot;&quot;&quot;Лабораторная №2, вариант 5: YOLO26, лошадь и корова.&quot;&quot;&quot;
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+
+def probability(value):
+    number = float(value)
+    if not 0 &lt; number &lt;= 1:
+        raise argparse.ArgumentTypeError(&quot;Значение должно находиться в диапазоне (0, 1]&quot;)
+    return number
+
+
+def parser():
+    root = argparse.ArgumentParser(description=__doc__)
+    sub = root.add_subparsers(dest=&quot;command&quot;)
+    graphical = sub.add_parser(&quot;gui&quot;, help=&quot;Открыть графическое приложение&quot;)
+    graphical.add_argument(&quot;--source&quot;, type=Path, help=&quot;Предварительно выбранное изображение или папка&quot;)
+    preparation = sub.add_parser(&quot;prepare&quot;, help=&quot;Скачать изображения и эталонную разметку COCO&quot;)
+    preparation.add_argument(&quot;--data&quot;, type=Path, default=Path(&quot;data&quot;))
+    preparation.add_argument(&quot;--seed&quot;, type=int, default=42)
+    run = sub.add_parser(&quot;run&quot;, help=&quot;Выполнить все пункты лабораторной и сохранить результаты&quot;)
+    run.add_argument(&quot;--data&quot;, type=Path, default=Path(&quot;data&quot;))
+    run.add_argument(&quot;--output&quot;, type=Path, default=Path(&quot;outputs&quot;))
+    run.add_argument(&quot;--seed&quot;, type=int, default=42)
+    run.add_argument(&quot;--thresholds&quot;, type=probability, nargs=&quot;+&quot;, default=[0.3, 0.5, 0.7, 0.9])
+    run.add_argument(&quot;--match-iou&quot;, type=probability, default=0.5)
+    detect = sub.add_parser(&quot;detect&quot;, help=&quot;Обнаружить только лошадей и коров на своих изображениях&quot;)
+    detect.add_argument(&quot;--source&quot;, type=Path, required=True, help=&quot;Изображение или папка изображений&quot;)
+    detect.add_argument(&quot;--output&quot;, type=Path, default=Path(&quot;outputs/custom&quot;))
+    detect.add_argument(&quot;--conf&quot;, type=probability, default=None,
+                        help=&quot;Порог; по умолчанию лучший из outputs/results.json, иначе 0.3&quot;)
+    for command in [run, detect]:
+        command.add_argument(&quot;--model&quot;, type=Path, default=Path(&quot;models/yolo26s.pt&quot;))
+        command.add_argument(&quot;--imgsz&quot;, type=int, default=640)
+        command.add_argument(&quot;--device&quot;, default=&quot;auto&quot;, help=&quot;auto, cpu или номер CUDA GPU, например 0&quot;)
+    return root
+
+
+def main(argv=None):
+    arguments = list(sys.argv[1:] if argv is None else argv)
+    if not arguments:
+        arguments = [&quot;gui&quot;]
+    cli = parser()
+    args = cli.parse_args(arguments)
+    if args.command in {&quot;run&quot;, &quot;detect&quot;} and (args.imgsz &lt;= 0 or args.imgsz % 32):
+        cli.error(&quot;--imgsz должен быть положительным и кратным 32&quot;)
+    try:
+        if args.command == &quot;gui&quot;:
+            from gui import main as open_app
+            open_app(str(args.source.resolve()) if args.source else None)
+        elif args.command == &quot;prepare&quot;:
+            from lab2.data import prepare
+            prepare(args.data, seed=args.seed)
+        elif args.command == &quot;run&quot;:
+            from lab2.pipeline import run_experiment
+            run_experiment(args.data, args.output, args.model, sorted(set(args.thresholds)),
+                           args.imgsz, args.device, args.seed, args.match_iou)
+        elif args.command == &quot;detect&quot;:
+            from lab2.pipeline import detect_source
+            confidence = args.conf
+            if confidence is None:
+                import json
+                results = Path(&quot;outputs/results.json&quot;)
+                confidence = json.loads(results.read_text(encoding=&quot;utf-8&quot;))[&quot;best&quot;][&quot;threshold&quot;] if results.exists() else 0.3
+                print(f&quot;Порог уверенности: {confidence}&quot;)
+            detect_source(args.source, args.output, args.model, confidence, args.imgsz, args.device)
+        else:
+            cli.print_help()
+    except (ValueError, RuntimeError, OSError) as error:
+        print(f&quot;Ошибка: {error}&quot;, file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == &quot;__main__&quot;:
+    raise SystemExit(main())
+
+</code></pre>
+<h3>lab2/data.py</h3>
+<pre><code class="language-python">&quot;&quot;&quot;Загрузка небольшого воспроизводимого поднабора официального COCO val2017.&quot;&quot;&quot;
+from __future__ import annotations
+
+import io
+import json
+import random
+import zipfile
+from collections import defaultdict
+from pathlib import Path
+
+import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
+
+COCO_BASE = &quot;https://s3.amazonaws.com/images.cocodataset.org&quot;
+ANNOTATIONS_URL = f&quot;{COCO_BASE}/annotations/annotations_trainval2017.zip&quot;
+TARGET_NAMES = {&quot;horse&quot;, &quot;cow&quot;}
+
+
+def session() -&gt; requests.Session:
+    client = requests.Session()
+    retry = Retry(total=3, backoff_factor=1, status_forcelist=[429, 500, 502, 503, 504])
+    client.mount(&quot;https://&quot;, HTTPAdapter(max_retries=retry))
+    return client
+
+
+class RemoteZip(io.RawIOBase):
+    &quot;&quot;&quot;HTTP Range позволяет извлечь val JSON без загрузки train-разметки (250 МБ).&quot;&quot;&quot;
+
+    def __init__(self, url: str, client: requests.Session):
+        self.url, self.client, self.position = url, client, 0
+        response = client.get(url, headers={&quot;Range&quot;: &quot;bytes=0-0&quot;}, timeout=120)
+        response.raise_for_status()
+        if response.status_code != 206 or &quot;Content-Range&quot; not in response.headers:
+            raise RuntimeError(&quot;Сервер не поддерживает HTTP Range для архива COCO&quot;)
+        self.size = int(response.headers[&quot;Content-Range&quot;].split(&quot;/&quot;)[-1])
+
+    def seekable(self):
+        return True
+
+    def readable(self):
+        return True
+
+    def tell(self):
+        return self.position
+
+    def seek(self, offset, whence=0):
+        self.position = offset if whence == 0 else (
+            self.position + offset if whence == 1 else self.size + offset
+        )
+        if self.position &lt; 0:
+            raise ValueError(&quot;Отрицательная позиция в архиве&quot;)
+        return self.position
+
+    def read(self, size=-1):
+        end = self.size if size &lt; 0 else min(self.position + size, self.size)
+        if end &lt;= self.position:
+            return b&quot;&quot;
+        start = self.position
+        response = self.client.get(
+            self.url, headers={&quot;Range&quot;: f&quot;bytes={start}-{end - 1}&quot;}, timeout=180
+        )
+        response.raise_for_status()
+        expected_range = f&quot;bytes {start}-{end - 1}/{self.size}&quot;
+        if (response.status_code != 206 or len(response.content) != end - start
+                or response.headers.get(&quot;Content-Range&quot;) != expected_range):
+            raise RuntimeError(&quot;Сервер вернул некорректный диапазон архива COCO&quot;)
+        self.position = end
+        return response.content
+
+
+def load_annotations(root: Path) -&gt; dict:
+    target = root / &quot;annotations&quot; / &quot;instances_val2017.json&quot;
+    if not target.exists():
+        target.parent.mkdir(parents=True, exist_ok=True)
+        print(&quot;Загрузка официальной разметки COCO val2017...&quot;, flush=True)
+        with session() as client, RemoteZip(ANNOTATIONS_URL, client) as remote:
+            with zipfile.ZipFile(remote) as archive:
+                content = archive.read(&quot;annotations/instances_val2017.json&quot;)
+        # Проверяем до записи, чтобы прерванная загрузка не стала кэшем.
+        json.loads(content)
+        target.write_bytes(content)
+    return json.loads(target.read_text(encoding=&quot;utf-8&quot;))
+
+
+def index_annotations(coco: dict):
+    by_image = defaultdict(list)
+    for annotation in coco[&quot;annotations&quot;]:
+        by_image[annotation[&quot;image_id&quot;]].append(annotation)
+    categories = {item[&quot;id&quot;]: item[&quot;name&quot;] for item in coco[&quot;categories&quot;]}
+    images = {item[&quot;id&quot;]: item for item in coco[&quot;images&quot;]}
+    return images, by_image, categories
+
+
+def download_image(image: dict, root: Path, client: requests.Session) -&gt; Path:
+    target = root / &quot;images&quot; / image[&quot;file_name&quot;]
+    if not target.exists():
+        response = client.get(f&quot;{COCO_BASE}/val2017/{image['file_name']}&quot;, timeout=120)
+        response.raise_for_status()
+        from PIL import Image
+        with Image.open(io.BytesIO(response.content)) as check:
+            check.verify()
+        target.parent.mkdir(parents=True, exist_ok=True)
+        temp = target.with_suffix(&quot;.part&quot;)
+        temp.write_bytes(response.content)
+        temp.replace(target)
+    return target
+
+
+def prepare(root: Path, seed: int = 42, count: int = 10) -&gt; dict:
+    if count &lt; 3:
+        raise ValueError(&quot;Нужно не менее трёх изображений для анализа худших результатов&quot;)
+    coco = load_annotations(root)
+    images, by_image, categories = index_annotations(coco)
+    classes = {
+        image_id: {categories[a[&quot;category_id&quot;]] for a in annotations if not a.get(&quot;iscrowd&quot;, 0)}
+        for image_id, annotations in by_image.items()
+    }
+    # Отбор зависит только от GT, а не от предсказаний/качества модели.
+    rng = random.Random(seed)
+    eligible = sorted(i for i, names in classes.items() if len(names) &gt;= 3)
+    rng.shuffle(eligible)
+    chosen = []
+    for name in sorted(TARGET_NAMES):
+        candidates = [i for i in eligible if name in classes[i] and i not in chosen]
+        chosen.extend(candidates[: count // 2])
+    chosen.extend(i for i in eligible if i not in chosen)
+    chosen = chosen[:count]
+    if len(chosen) != count:
+        raise RuntimeError(&quot;Недостаточно подходящих изображений COCO&quot;)
+
+    # Примеры п.3: естественные сцены, &gt;=5 классов GT, представлены оба целевых класса.
+    variant_pool = sorted(
+        i for i, names in classes.items() if len(names) &gt;= 5 and names &amp; TARGET_NAMES
+    )
+    rng.shuffle(variant_pool)
+    variant = []
+    for name in sorted(TARGET_NAMES):
+        candidates = [i for i in variant_pool if name in classes[i] and i not in variant]
+        if candidates:
+            variant.append(candidates[0])
+    variant.extend(i for i in variant_pool if i not in variant)
+    variant = variant[:3]
+    if not all(any(name in classes[i] for i in variant) for name in TARGET_NAMES):
+        raise RuntimeError(&quot;Не найдены примеры обоих целевых классов с &gt;=5 классами&quot;)
+
+    with session() as client:
+        for image_id in dict.fromkeys(chosen + variant):
+            print(f&quot;COCO: {images[image_id]['file_name']} ({len(classes[image_id])} классов)&quot;, flush=True)
+            download_image(images[image_id], root, client)
+    ids = set(chosen + variant)
+    subset = {
+        &quot;images&quot;: [images[i] for i in sorted(ids)],
+        &quot;annotations&quot;: [a for i in sorted(ids) for a in by_image[i]],
+        &quot;categories&quot;: coco[&quot;categories&quot;],
+        &quot;info&quot;: coco.get(&quot;info&quot;, {}),
+        &quot;licenses&quot;: coco.get(&quot;licenses&quot;, []),
+    }
+    (root / &quot;annotations&quot; / &quot;subset.json&quot;).write_text(
+        json.dumps(subset, ensure_ascii=False, indent=2), encoding=&quot;utf-8&quot;
+    )
+    manifest = {
+        &quot;dataset&quot;: &quot;COCO val2017&quot;, &quot;seed&quot;: seed,
+        &quot;annotation_url&quot;: ANNOTATIONS_URL,
+        &quot;evaluation_ids&quot;: chosen, &quot;variant_ids&quot;: variant,
+        &quot;selection&quot;: &quot;5 cow + 5 horse where possible; &gt;=3 GT classes; fixed seed; no prediction-based selection&quot;,
+        &quot;images&quot;: [
+            {&quot;id&quot;: i, &quot;file_name&quot;: images[i][&quot;file_name&quot;],
+             &quot;classes&quot;: sorted(classes[i]), &quot;url&quot;: f&quot;{COCO_BASE}/val2017/{images[i]['file_name']}&quot;}
+            for i in sorted(ids)
+        ],
+    }
+    (root / &quot;manifest.json&quot;).write_text(
+        json.dumps(manifest, ensure_ascii=False, indent=2), encoding=&quot;utf-8&quot;
+    )
+    return manifest
+
+</code></pre>
+<h3>lab2/metrics.py</h3>
+<pre><code class="language-python">&quot;&quot;&quot;Прозрачная оценка P/R при фиксированном IoU (не замена COCO mAP).&quot;&quot;&quot;
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass
+
+
+@dataclass(frozen=True)
+class Detection:
+    class_name: str
+    confidence: float
+    box: tuple[float, float, float, float]  # x1, y1, x2, y2
+
+
+def overlap(a, b, crowd=False):
+    intersection = max(0.0, min(a[2], b[2]) - max(a[0], b[0])) * max(
+        0.0, min(a[3], b[3]) - max(a[1], b[1])
+    )
+    area_a = max(0.0, a[2] - a[0]) * max(0.0, a[3] - a[1])
+    area_b = max(0.0, b[2] - b[0]) * max(0.0, b[3] - b[1])
+    denominator = area_a if crowd else area_a + area_b - intersection
+    return intersection / denominator if denominator else 0.0
+
+
+def ground_truth(annotations, categories, allowed=None):
+    result = []
+    for item in annotations:
+        name = categories[item[&quot;category_id&quot;]]
+        if allowed is not None and name not in allowed:
+            continue
+        x, y, w, h = item[&quot;bbox&quot;]
+        result.append({
+            &quot;class_name&quot;: name, &quot;box&quot;: (x, y, x + w, y + h),
+            &quot;crowd&quot;: bool(item.get(&quot;iscrowd&quot;, 0)), &quot;id&quot;: item[&quot;id&quot;],
+        })
+    return result
+
+
+def evaluate(predictions, truth, threshold=0.3, iou_threshold=0.5):
+    &quot;&quot;&quot;По убыванию confidence: один GT может дать только один TP.
+
+    Совпадение требует правильный класс и IoU&gt;=порога. После обычных GT
+    непарные предсказания внутри crowd того же класса игнорируются по IoA.
+    Crowd не входит в FN. Нулевые знаменатели дают 0 (явная договорённость).
+    &quot;&quot;&quot;
+    regular = [g for g in truth if not g[&quot;crowd&quot;]]
+    crowds = [g for g in truth if g[&quot;crowd&quot;]]
+    used, details = set(), []
+    tp = fp = ignored = 0
+    for prediction in sorted(predictions, key=lambda p: p.confidence, reverse=True):
+        if prediction.confidence &lt; threshold:
+            continue
+        candidates = [
+            (overlap(prediction.box, g[&quot;box&quot;]), j)
+            for j, g in enumerate(regular)
+            if j not in used and g[&quot;class_name&quot;] == prediction.class_name
+        ]
+        score, index = max(candidates, default=(0.0, -1))
+        if index &gt;= 0 and score &gt;= iou_threshold:
+            used.add(index)
+            tp += 1
+            status = &quot;TP&quot;
+        elif any(
+            g[&quot;class_name&quot;] == prediction.class_name
+            and overlap(prediction.box, g[&quot;box&quot;], crowd=True) &gt;= iou_threshold
+            for g in crowds
+        ):
+            ignored += 1
+            status = &quot;IGNORE&quot;
+        else:
+            fp += 1
+            status = &quot;FP&quot;
+        details.append({**asdict(prediction), &quot;status&quot;: status, &quot;matched_iou&quot;: score})
+    missed = [g for j, g in enumerate(regular) if j not in used]
+    return {
+        **summarize(tp, fp, len(missed)), &quot;ignored&quot;: ignored,
+        &quot;detections&quot;: details, &quot;missed&quot;: missed,
+    }
+
+
+def summarize(tp, fp, fn):
+    precision = tp / (tp + fp) if tp + fp else 0.0
+    recall = tp / (tp + fn) if tp + fn else 0.0
+    return {
+        &quot;tp&quot;: tp, &quot;fp&quot;: fp, &quot;fn&quot;: fn,
+        &quot;precision&quot;: precision, &quot;recall&quot;: recall,
+        &quot;f1&quot;: 2 * precision * recall / (precision + recall) if precision + recall else 0.0,
+    }
+
+</code></pre>
+<h3>lab2/pipeline.py</h3>
+<pre><code class="language-python">&quot;&quot;&quot;Полный эксперимент: детекция, P/R, выбор порога и вариант 5.&quot;&quot;&quot;
+from __future__ import annotations
+
+import csv
+import hashlib
+import html
+import json
+import platform
+from dataclasses import asdict
+from importlib.metadata import version
+from pathlib import Path
+
+from . import IMAGE_EXTENSIONS
+from .data import TARGET_NAMES, index_annotations, prepare
+from .metrics import Detection, evaluate, ground_truth, summarize
+from .render import annotate, comparison
+
+
+def dump_json(path: Path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding=&quot;utf-8&quot;)
+
+
+def write_csv(path, rows, columns):
+    with Path(path).open(&quot;w&quot;, encoding=&quot;utf-8-sig&quot;, newline=&quot;&quot;) as stream:
+        writer = csv.DictWriter(stream, fieldnames=columns, extrasaction=&quot;ignore&quot;)
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def load_model(model_path, device):
+    import torch
+    from ultralytics import YOLO
+    if &quot;yolo26&quot; not in Path(model_path).stem.lower():
+        raise ValueError(&quot;Для этой работы укажите модель семейства YOLO26 (.pt)&quot;)
+    Path(model_path).parent.mkdir(parents=True, exist_ok=True)
+    model = YOLO(str(model_path))
+    if model.task != &quot;detect&quot;:
+        raise ValueError(&quot;Нужна модель YOLO26 detect, без суффиксов -seg/-pose/-cls&quot;)
+    target_ids = sorted(k for k, name in model.names.items() if name in TARGET_NAMES)
+    if {model.names[i] for i in target_ids} != TARGET_NAMES:
+        raise ValueError(&quot;В модели отсутствуют классы horse и cow&quot;)
+    selected_device = (&quot;0&quot; if torch.cuda.is_available() else &quot;cpu&quot;) if device == &quot;auto&quot; else device
+    return model, target_ids, selected_device
+
+
+def predict(model, paths, threshold, imgsz, device, classes=None):
+    results = model.predict(
+        source=[str(p) for p in paths], stream=True, batch=1,
+        conf=threshold, imgsz=imgsz, device=device, classes=classes,
+        iou=0.7, max_det=300, verbose=False, save=False,
+    )
+    predictions = []
+    for result in results:
+        rows = result.boxes.data.cpu().tolist() if result.boxes is not None else []
+        predictions.append([
+            Detection(result.names[int(row[5])], float(row[4]), tuple(row[:4])) for row in rows
+        ])
+        print(f&quot;YOLO26: {Path(result.path).name}, объектов: {len(rows)}&quot;, flush=True)
+    if len(predictions) != len(paths):
+        raise RuntimeError(&quot;Количество результатов модели не соответствует входным изображениям&quot;)
+    return predictions
+
+
+def run_experiment(root, output, model_path, thresholds, imgsz, device, seed=42, match_iou=0.5):
+    root, output = Path(root), Path(output)
+    output.mkdir(parents=True, exist_ok=True)
+    manifest = prepare(root, seed=seed)
+    coco = json.loads((root / &quot;annotations&quot; / &quot;subset.json&quot;).read_text(encoding=&quot;utf-8&quot;))
+    images, annotations, categories = index_annotations(coco)
+    model, target_ids, device = load_model(model_path, device)
+    ids = list(dict.fromkeys(manifest[&quot;evaluation_ids&quot;] + manifest[&quot;variant_ids&quot;]))
+    paths = [root / &quot;images&quot; / images[i][&quot;file_name&quot;] for i in ids]
+    predictions = predict(model, paths, min(thresholds), imgsz, device)
+    by_id = dict(zip(ids, predictions))
+    truth = {i: ground_truth(annotations[i], categories) for i in ids}
+    details, rows, summaries = {}, [], []
+    for threshold in thresholds:
+        current = []
+        for image_id in manifest[&quot;evaluation_ids&quot;]:
+            result = evaluate(by_id[image_id], truth[image_id], threshold, match_iou)
+            row = {&quot;threshold&quot;: threshold, &quot;image_id&quot;: image_id,
+                   &quot;file_name&quot;: images[image_id][&quot;file_name&quot;],
+                   **{k: v for k, v in result.items() if k not in {&quot;detections&quot;, &quot;missed&quot;}}}
+            rows.append(row)
+            current.append(row)
+            details[f&quot;{threshold}:{image_id}&quot;] = result
+        summary = summarize(*(sum(row[k] for row in current) for k in [&quot;tp&quot;, &quot;fp&quot;, &quot;fn&quot;]))
+        summaries.append({&quot;threshold&quot;: threshold, **summary})
+    # Устойчивое правило: micro F1, затем precision, затем меньший порог.
+    best = max(summaries, key=lambda item: (item[&quot;f1&quot;], item[&quot;precision&quot;], -item[&quot;threshold&quot;]))
+    threshold = best[&quot;threshold&quot;]
+    # Иллюстрации нужны для выбранного порога; для остальных сохраняются метрики и рамки.
+    for image_id in manifest[&quot;evaluation_ids&quot;]:
+        result = details[f&quot;{threshold}:{image_id}&quot;]
+        annotate(
+            root / &quot;images&quot; / images[image_id][&quot;file_name&quot;], result[&quot;detections&quot;],
+            output / &quot;all_classes&quot; / images[image_id][&quot;file_name&quot;],
+            f&quot;conf={threshold:.2f} | P={result['precision']:.3f} R={result['recall']:.3f}&quot;,
+        )
+    worst = sorted(
+        (row for row in rows if row[&quot;threshold&quot;] == threshold),
+        key=lambda row: (row[&quot;f1&quot;], -(row[&quot;fp&quot;] + row[&quot;fn&quot;]), row[&quot;image_id&quot;]),
+    )[:3]
+    for row in worst:
+        image_id = row[&quot;image_id&quot;]
+        result = details[f&quot;{threshold}:{image_id}&quot;]
+        annotate(root / &quot;images&quot; / images[image_id][&quot;file_name&quot;], result[&quot;detections&quot;],
+                 output / &quot;worst&quot; / images[image_id][&quot;file_name&quot;],
+                 f&quot;TP={row['tp']} FP={row['fp']} FN={row['fn']} | IoU&gt;={match_iou}&quot;,
+                 missed=result[&quot;missed&quot;])
+    # Отдельный вызов API с classes гарантирует фильтрацию именно модельных результатов.
+    variant_ids = manifest[&quot;variant_ids&quot;]
+    variant_predictions = predict(
+        model, [root / &quot;images&quot; / images[i][&quot;file_name&quot;] for i in variant_ids],
+        threshold, imgsz, device, classes=target_ids,
+    )
+    variant = []
+    for image_id, pred in zip(variant_ids, variant_predictions):
+        result = evaluate(pred, ground_truth(annotations[image_id], categories, TARGET_NAMES), threshold, match_iou)
+        names = sorted({g[&quot;class_name&quot;] for g in truth[image_id] if not g[&quot;crowd&quot;]})
+        item = {&quot;image_id&quot;: image_id, &quot;file_name&quot;: images[image_id][&quot;file_name&quot;],
+                &quot;scene_classes&quot;: names, **result}
+        variant.append(item)
+        source = root / &quot;images&quot; / images[image_id][&quot;file_name&quot;]
+        comparison(source, truth[image_id], result[&quot;detections&quot;],
+                   output / &quot;comparison&quot; / item[&quot;file_name&quot;])
+    model_file = Path(model_path)
+    metadata = {
+        &quot;model&quot;: model_file.name, &quot;model_sha256&quot;: hashlib.sha256(model_file.read_bytes()).hexdigest(),
+        &quot;python&quot;: platform.python_version(), &quot;ultralytics&quot;: version(&quot;ultralytics&quot;),
+        &quot;torch&quot;: version(&quot;torch&quot;), &quot;device&quot;: device, &quot;imgsz&quot;: imgsz,
+        &quot;thresholds&quot;: thresholds, &quot;match_iou&quot;: match_iou, &quot;nms_iou&quot;: 0.7,
+        &quot;max_det&quot;: 300, &quot;seed&quot;: seed, &quot;target_classes&quot;: {i: model.names[i] for i in target_ids},
+        &quot;end2end&quot;: bool(getattr(model.model.model[-1], &quot;end2end&quot;, False)),
+        &quot;selection_metric&quot;: &quot;micro F1; precision; lower confidence threshold&quot;,
+        &quot;evaluation_note&quot;: &quot;Educational P/R@fixed IoU; not COCO mAP. Threshold selected on these same 10 images.&quot;,
+    }
+    columns = [&quot;threshold&quot;, &quot;image_id&quot;, &quot;file_name&quot;, &quot;tp&quot;, &quot;fp&quot;, &quot;fn&quot;, &quot;ignored&quot;, &quot;precision&quot;, &quot;recall&quot;, &quot;f1&quot;]
+    write_csv(output / &quot;metrics.csv&quot;, rows, columns)
+    write_csv(output / &quot;summary.csv&quot;, summaries,
+              [&quot;threshold&quot;, &quot;tp&quot;, &quot;fp&quot;, &quot;fn&quot;, &quot;precision&quot;, &quot;recall&quot;, &quot;f1&quot;])
+    # Таблица в формате методички: одна строка на порог, пара p/r на изображение.
+    table = []
+    for confidence in thresholds:
+        row = {&quot;threshold&quot;: confidence}
+        for i, image_id in enumerate(manifest[&quot;evaluation_ids&quot;], 1):
+            result = details[f&quot;{confidence}:{image_id}&quot;]
+            row.update({f&quot;{i}_p&quot;: result[&quot;precision&quot;], f&quot;{i}_r&quot;: result[&quot;recall&quot;]})
+        table.append(row)
+    write_csv(output / &quot;metrics_table.csv&quot;, table,
+              [&quot;threshold&quot;] + [f&quot;{i}_{metric}&quot; for i in range(1, 11) for metric in [&quot;p&quot;, &quot;r&quot;]])
+    bundle = {&quot;metadata&quot;: metadata, &quot;manifest&quot;: manifest, &quot;summary&quot;: summaries, &quot;best&quot;: best,
+              &quot;per_image&quot;: rows, &quot;details&quot;: details, &quot;worst&quot;: worst, &quot;variant5&quot;: variant}
+    dump_json(output / &quot;results.json&quot;, bundle)
+    write_report(output, bundle)
+    print(f&quot;Готово. Лучший порог: {threshold}; P={best['precision']:.3f}; &quot;
+          f&quot;R={best['recall']:.3f}; F1={best['f1']:.3f}&quot;)
+    print(f&quot;Отчёт: {(output / 'report.html').resolve()}&quot;)
+    return bundle
+
+
+def write_report(output: Path, result):
+    meta, best = result[&quot;metadata&quot;], result[&quot;best&quot;]
+    table = [&quot;| Порог | TP | FP | FN | Precision | Recall | F1 |&quot;,
+             &quot;|---|---|---|---|---|---|---|&quot;]
+    for row in result[&quot;summary&quot;]:
+        table.append(f&quot;| {row['threshold']:.2f} | {row['tp']} | {row['fp']} | {row['fn']} | &quot;
+                     f&quot;{row['precision']:.3f} | {row['recall']:.3f} | {row['f1']:.3f} |&quot;)
+    intro = (
+        f&quot;# Лабораторная работа № 2. Вариант 5\n\n&quot;
+        f&quot;Обнаружение лошадей и коров с помощью **{meta['model']}**.\n\n&quot;
+        &quot;## Цель\n\nИзучить обнаружение объектов, оценить точность и полноту, &quot;
+        &quot;выбрать порог уверенности и реализовать фильтрацию классов horse/cow.\n\n&quot;
+        &quot;## Методика\n\n&quot;
+        &quot;Вместо YOLOv4 по условию пользователя применяется предобученная YOLO26. &quot;
+        &quot;Darknet cfg/weights и ручной разбор выходов заменены API Ultralytics. &quot;
+        f&quot;Размер входа: {meta['imgsz']}; устройство: {meta['device']}; &quot;
+        f&quot;Ultralytics {meta['ultralytics']}, PyTorch {meta['torch']}. &quot;
+        f&quot;Режим end-to-end: {meta['end2end']}; NMS IoU: {meta['nms_iou']}.\n\n&quot;
+        &quot;Используется COCO **val2017**: test2017 из методички не имеет открытой эталонной разметки. &quot;
+        f&quot;10 изображений выбраны по разметке до запуска модели, seed={meta['seed']}; в каждой сцене &gt;=3 классов. &quot;
+        &quot;Выборка ориентирована на лошадей и коров и не является случайной оценкой всего COCO.\n\n&quot;
+        f&quot;TP требует правильный класс и IoU &gt;= {meta['match_iou']}. &quot;
+        &quot;Предсказания сопоставляются с ещё не занятыми GT по убыванию confidence; &quot;
+        &quot;каждый обычный GT даёт не более одного TP. Непарные рамки дают FP, &quot;
+        &quot;ненайденные обычные GT дают FN. Crowd-области не входят в FN; &quot;
+        &quot;попадания в crowd того же класса игнорируются при достаточном IoA. &quot;
+        &quot;При нулевом знаменателе метрика равна 0.\n\n&quot;
+        &quot;Precision = TP/(TP+FP), Recall = TP/(TP+FN), F1 = 2PR/(P+R). &quot;
+        &quot;Итоги ниже получены суммированием TP/FP/FN по всем изображениям (micro). &quot;
+        &quot;Это учебные метрики при фиксированном IoU, не COCO mAP.\n\n&quot;
+        &quot;## Результаты для всех классов\n\n&quot; + &quot;\n&quot;.join(table) + &quot;\n\n&quot;
+        f&quot;Выбран порог **{best['threshold']:.2f}** по наибольшему micro F1. &quot;
+        &quot;При равенстве выбираются большая precision и затем меньший порог. &quot;
+        &quot;Порог подобран на этих же 10 сценах, поэтому результат является &quot;
+        &quot;результатом подбора параметров, а не независимой тестовой оценкой.\n\n&quot;
+        &quot;Подробные данные: [metrics.csv](metrics.csv); таблица p/r по форме методички: &quot;
+        &quot;[metrics_table.csv](metrics_table.csv); исходные числа и рамки: [results.json](results.json).\n\n&quot;
+    )
+    per_image = [&quot;## Таблица по изображениям\n&quot;,
+                 &quot;| Порог | Изображение | TP | FP | FN | P | R |&quot;,
+                 &quot;|---|---|---|---|---|---|---|&quot;]
+    for row in result[&quot;per_image&quot;]:
+        per_image.append(f&quot;| {row['threshold']:.2f} | {row['file_name']} | {row['tp']} | &quot;
+                         f&quot;{row['fp']} | {row['fn']} | {row['precision']:.3f} | {row['recall']:.3f} |&quot;)
+    observations = json.loads(Path(__file__).with_name(&quot;observations.json&quot;).read_text(encoding=&quot;utf-8&quot;))
+    worst_text, worst_html = [], []
+    for row in result[&quot;worst&quot;]:
+        detail = result[&quot;details&quot;][f&quot;{best['threshold']}:{row['image_id']}&quot;]
+        missed = &quot;, &quot;.join(sorted({g[&quot;class_name&quot;] for g in detail[&quot;missed&quot;]})) or &quot;нет&quot;
+        false = &quot;, &quot;.join(sorted({g[&quot;class_name&quot;] for g in detail[&quot;detections&quot;] if g[&quot;status&quot;] == &quot;FP&quot;})) or &quot;нет&quot;
+        text = (f&quot;{row['file_name']}: TP={row['tp']}, FP={row['fp']}, FN={row['fn']}, &quot;
+                f&quot;F1={row['f1']:.3f}. Пропущенные классы: {missed}. Ложные обнаружения: {false}.&quot;)
+        if str(row[&quot;image_id&quot;]) in observations:
+            text += &quot; &quot; + observations[str(row[&quot;image_id&quot;])]
+        worst_text.append(f&quot;{text}\n\n![Анализ ошибок](worst/{row['file_name']})\n&quot;)
+        worst_html.append(f&quot;&lt;figure&gt;&lt;img src='worst/{row['file_name']}' alt='Анализ ошибок'&gt;&quot;
+                          f&quot;&lt;figcaption&gt;{html.escape(text)}&lt;/figcaption&gt;&lt;/figure&gt;&quot;)
+    variant_text, variant_html = [], []
+    for row in result[&quot;variant5&quot;]:
+        names = &quot;, &quot;.join(row[&quot;scene_classes&quot;])
+        text = (f&quot;{row['file_name']}: {len(row['scene_classes'])} классов по GT ({names}). &quot;
+                f&quot;Для horse/cow: TP={row['tp']}, FP={row['fp']}, FN={row['fn']}.&quot;)
+        variant_text.append(f&quot;{text}\n\n![Вариант 5](comparison/{row['file_name']})\n&quot;)
+        variant_html.append(f&quot;&lt;figure&gt;&lt;img src='comparison/{row['file_name']}' alt='GT и вариант 5'&gt;&quot;
+                            f&quot;&lt;figcaption&gt;{html.escape(text)}&lt;/figcaption&gt;&lt;/figure&gt;&quot;)
+    ending = (
+        &quot;## Выводы\n\n&quot;
+        f&quot;На выбранных 10 изображениях лучший F1={best['f1']:.3f} получен при &quot;
+        f&quot;confidence={best['threshold']:.2f}: precision={best['precision']:.3f}, recall={best['recall']:.3f}. &quot;
+        &quot;Повышение confidence отбрасывает менее уверенные предсказания, включая часть правильных. &quot;
+        &quot;Precision при этом не обязана расти монотонно. В варианте 5 применяется &quot;
+        &quot;фильтр classes=[17,19]; результаты содержат только horse и cow. &quot;
+        &quot;Ограничения: малая тематическая выборка, подбор порога на той же выборке, &quot;
+        &quot;возможные маленькие, перекрытые и нестандартно изображённые объекты. &quot;
+        &quot;Конкретные причины ошибок нужно подтверждать по иллюстрациям; &quot;
+        &quot;список FP/FN сам по себе не доказывает причину.\n\n&quot;
+        &quot;## Источники и код\n\n&quot;
+        &quot;- [YOLO26](https://docs.ultralytics.com/models/yolo26/)\n&quot;
+        &quot;- [COCO](https://docs.ultralytics.com/datasets/detect/coco/)\n&quot;
+        &quot;- Код: main.py, lab2/data.py, lab2/metrics.py, lab2/pipeline.py, lab2/render.py.\n&quot;
+        &quot;- Идентификаторы и источники изображений: data/manifest.json.\n&quot;
+    )
+    code_listing = &quot;\n## Листинг программы\n\n&quot;
+    project = Path(__file__).resolve().parent.parent
+    for name in [&quot;main.py&quot;, &quot;lab2/data.py&quot;, &quot;lab2/metrics.py&quot;, &quot;lab2/pipeline.py&quot;, &quot;lab2/render.py&quot;]:
+        code_listing += f&quot;### {name}\n\n```python\n{(project / name).read_text(encoding='utf-8')}\n```\n\n&quot;
+    report = (intro + &quot;\n&quot;.join(per_image) + &quot;\n\n## Три худших результата\n\n&quot;
+              &quot;Зелёные рамки: TP; красные: FP; оранжевые: FN; серые: crowd-ignore.\n\n&quot;
+              + &quot;\n&quot;.join(worst_text) + &quot;\n## Вариант 5: лошадь и корова\n\n&quot;
+              &quot;Слева показаны все обычные GT сцены, справа только предсказания horse/cow.\n\n&quot;
+              + &quot;\n&quot;.join(variant_text) + &quot;\n&quot; + ending + code_listing)
+    (output / &quot;report.md&quot;).write_text(report, encoding=&quot;utf-8&quot;)
+    # Текст и листинг преобразуются Markdown-конвертером; подписи экранируются.
+    import mistune
+    body = mistune.html(intro + &quot;\n&quot;.join(per_image))
+    body += &quot;&lt;h2&gt;Три худших результата&lt;/h2&gt;&lt;p&gt;Зелёные: TP; красные: FP; оранжевые: FN; серые: ignore.&lt;/p&gt;&quot;
+    body += &quot;&quot;.join(worst_html) + &quot;&lt;h2&gt;Вариант 5: лошадь и корова&lt;/h2&gt;&quot;
+    body += &quot;&lt;p&gt;Слева все GT сцены, справа только horse/cow.&lt;/p&gt;&quot; + &quot;&quot;.join(variant_html)
+    body += mistune.html(ending)
+    body += &quot;&lt;details&gt;&lt;summary&gt;Листинг программы&lt;/summary&gt;&quot; + mistune.html(code_listing) + &quot;&lt;/details&gt;&quot;
+    document = (&quot;&lt;!doctype html&gt;&lt;html lang='ru'&gt;&lt;meta charset='utf-8'&gt;&quot;
+                &quot;&lt;meta name='viewport' content='width=device-width,initial-scale=1'&gt;&quot;
+                &quot;&lt;title&gt;Лабораторная 2 — YOLO26 — вариант 5&lt;/title&gt;&lt;style&gt;&quot;
+                &quot;body{font:16px/1.6 Arial,sans-serif;max-width:1100px;margin:40px auto;padding:0 24px;color:#1e293b}&quot;
+                &quot;h1,h2{line-height:1.25}h2{margin-top:40px}table{border-collapse:collapse;width:100%;font-size:14px}&quot;
+                &quot;td,th{padding:7px 10px;border:1px solid #cbd5e1;text-align:left}th{background:#eff6ff}&quot;
+                &quot;tr:nth-child(even){background:#f8fafc}figure{margin:24px 0}img{max-width:100%;height:auto}&quot;
+                &quot;figcaption{padding:12px;background:#f1f5f9}a{color:#1d4ed8}code{background:#f1f5f9}&quot;
+                &quot;pre{padding:16px;background:#f1f5f9;overflow:auto;font-size:12px;line-height:1.5}&quot;
+                &quot;details{margin:32px 0}summary{cursor:pointer;font-weight:bold}&quot;
+                &quot;@media print{body{margin:0}figure,table{break-inside:avoid}}&lt;/style&gt;&lt;body&gt;&quot;
+                + body + &quot;&lt;/body&gt;&lt;/html&gt;&quot;)
+    (output / &quot;report.html&quot;).write_text(document, encoding=&quot;utf-8&quot;)
+
+
+def detect_source(source, output, model_path, confidence, imgsz, device):
+    source, output = Path(source), Path(output)
+    if not source.exists():
+        raise ValueError(f&quot;Источник не найден: {source}&quot;)
+    if source.is_file() and source.suffix.lower() not in IMAGE_EXTENSIONS:
+        raise ValueError(&quot;Поддерживаются JPG, PNG, BMP, WEBP и TIFF&quot;)
+    paths = sorted(p for p in source.iterdir() if p.is_file() and p.suffix.lower() in IMAGE_EXTENSIONS) if source.is_dir() else [source]
+    if not paths:
+        raise ValueError(&quot;В папке нет поддерживаемых изображений&quot;)
+    if output.resolve() == source.resolve() or any(output.resolve() == p.parent.resolve() for p in paths):
+        raise ValueError(&quot;Укажите отдельную папку результатов, чтобы сохранить исходные изображения&quot;)
+    model, target_ids, device = load_model(model_path, device)
+    predictions = predict(model, paths, confidence, imgsz, device, target_ids)
+    output.mkdir(parents=True, exist_ok=True)
+    rows = []
+    for index, (path, pred) in enumerate(zip(paths, predictions), 1):
+        target = output / f&quot;{index:03d}_{path.stem}.jpg&quot;
+        detections = [asdict(p) for p in pred]
+        annotate(path, detections, target, f&quot;horse / cow | confidence &gt;= {confidence:.2f}&quot;)
+        rows.append({&quot;source&quot;: str(path.resolve()), &quot;result&quot;: str(target.resolve()), &quot;detections&quot;: detections})
+    dump_json(output / &quot;detections.json&quot;, {&quot;confidence&quot;: confidence, &quot;model&quot;: str(model_path), &quot;images&quot;: rows})
+    print(f&quot;Готово: {output.resolve()}&quot;)
+
+</code></pre>
+<h3>lab2/render.py</h3>
+<pre><code class="language-python">&quot;&quot;&quot;Сохранение рамок и иллюстраций с GT для анализа ошибок.&quot;&quot;&quot;
+from pathlib import Path
+
+from PIL import Image, ImageDraw, ImageFont, ImageOps
+
+
+def font(size):
+    for name in [&quot;C:/Windows/Fonts/arial.ttf&quot;, &quot;DejaVuSans.ttf&quot;]:
+        try:
+            return ImageFont.truetype(name, size)
+        except OSError:
+            pass
+    return ImageFont.load_default(size=size)
+
+
+def annotate(source, detections, target, title=&quot;&quot;, missed=(), truth=()):
+    with Image.open(source) as original:
+        image = ImageOps.exif_transpose(original).convert(&quot;RGB&quot;)
+    draw = ImageDraw.Draw(image)
+    label_font = font(max(12, round(image.width / 48)))
+    line_width = max(2, round(image.width / 220))
+    pending_labels = []
+
+    def box_label(box, text, color):
+        x1, y1, x2, y2 = box
+        x1, x2 = max(0, x1), min(image.width - 1, x2)
+        y1, y2 = max(0, y1), min(image.height - 1, y2)
+        if x2 &lt;= x1 or y2 &lt;= y1:
+            return
+        draw.rectangle((x1, y1, x2, y2), outline=color, width=line_width)
+        if not text:
+            return
+        pending_labels.append(((x1, y1, x2, y2), text, color))
+
+    shown_gt, shown_fn = set(), set()
+    for item in truth:
+        if not item[&quot;crowd&quot;]:
+            text = &quot;GT &quot; + item[&quot;class_name&quot;] if item[&quot;class_name&quot;] not in shown_gt else &quot;&quot;
+            box_label(item[&quot;box&quot;], text, &quot;#2563eb&quot;)
+            shown_gt.add(item[&quot;class_name&quot;])
+    for item in detections:
+        status = item.get(&quot;status&quot;, &quot;&quot;)
+        color = {&quot;FP&quot;: &quot;#dc2626&quot;, &quot;IGNORE&quot;: &quot;#6b7280&quot;}.get(status, &quot;#15803d&quot;)
+        box_label(item[&quot;box&quot;], f&quot;{status} {item['class_name']} {item['confidence']:.2f}&quot;.strip(), color)
+    for item in missed:
+        text = &quot;FN &quot; + item[&quot;class_name&quot;] if item[&quot;class_name&quot;] not in shown_fn else &quot;&quot;
+        box_label(item[&quot;box&quot;], text, &quot;#c2410c&quot;)
+        shown_fn.add(item[&quot;class_name&quot;])
+
+    # Подписи рисуются поверх всех рамок; свободное положение уменьшает перекрытия.
+    occupied = []
+    for (x1, y1, x2, y2), text, color in pending_labels:
+        bounds = draw.textbbox((0, 0), text, font=label_font)
+        tw, th = bounds[2] + 8, bounds[3] - bounds[1] + 6
+        candidates = []
+        for y in [y1 - th, y1 + 3, y2 + 3, y2 - th - 3]:
+            for x in [x1, x2 - tw]:
+                left = max(0, min(x, image.width - tw))
+                top = max(0, min(y, image.height - th))
+                candidates.append((left, top, left + tw, top + th))
+        def intersects(a, b):
+            return a[0] &lt; b[2] + 2 and a[2] + 2 &gt; b[0] and a[1] &lt; b[3] + 2 and a[3] + 2 &gt; b[1]
+        selected = next((c for c in candidates if not any(intersects(c, p) for p in occupied)), candidates[0])
+        occupied.append(selected)
+        draw.rectangle(selected, fill=color)
+        draw.text((selected[0] + 4, selected[1] + 3 - bounds[1]), text, fill=&quot;white&quot;, font=label_font)
+
+    # Подпись под изображением не перекрывает объекты.
+    if title:
+        title_font = font(14)
+        lines, current = [], &quot;&quot;
+        for word in title.split():
+            candidate = f&quot;{current} {word}&quot;.strip()
+            if current and draw.textlength(candidate, font=title_font) &gt; image.width - 20:
+                lines.append(current)
+                current = word
+            else:
+                current = candidate
+        if current:
+            lines.append(current)
+        footer = max(54, 20 + 20 * len(lines))
+        canvas = Image.new(&quot;RGB&quot;, (image.width, image.height + footer), &quot;#111827&quot;)
+        canvas.paste(image, (0, 0))
+        ImageDraw.Draw(canvas).multiline_text((10, image.height + 12), &quot;\n&quot;.join(lines),
+                                             fill=&quot;white&quot;, font=title_font, spacing=5)
+        image = canvas
+    target = Path(target)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    image.save(target, quality=94)
+    return target
+
+
+def comparison(source, truth, detections, target):
+    &quot;&quot;&quot;Слева все эталонные классы сцены, справа только horse/cow.&quot;&quot;&quot;
+    from tempfile import TemporaryDirectory
+    with TemporaryDirectory() as temporary:
+        left = annotate(source, [], Path(temporary) / &quot;gt.jpg&quot;, &quot;Все классы: эталон COCO&quot;, truth=truth)
+        right = annotate(source, detections, Path(temporary) / &quot;pred.jpg&quot;, &quot;Вариант 5: только horse и cow&quot;)
+        with Image.open(left) as a, Image.open(right) as b:
+            width = min(900, a.width)
+            height = round(a.height * width / a.width)
+            canvas = Image.new(&quot;RGB&quot;, (2 * width, height), &quot;white&quot;)
+            canvas.paste(a.resize((width, height)), (0, 0))
+            canvas.paste(b.resize((width, height)), (width, 0))
+            target.parent.mkdir(parents=True, exist_ok=True)
+            canvas.save(target, quality=94)
+
+</code></pre>
+</details></body></html>

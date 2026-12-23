@@ -1,0 +1,159 @@
+{
+  "dataset": "COCO val2017",
+  "seed": 42,
+  "annotation_url": "https://s3.amazonaws.com/images.cocodataset.org/annotations/annotations_trainval2017.zip",
+  "evaluation_ids": [
+    114907,
+    223188,
+    389451,
+    276024,
+    555050,
+    166747,
+    16228,
+    462904,
+    181753,
+    213547
+  ],
+  "variant_ids": [
+    430073,
+    166747,
+    462904
+  ],
+  "selection": "5 cow + 5 horse where possible; >=3 GT classes; fixed seed; no prediction-based selection",
+  "images": [
+    {
+      "id": 16228,
+      "file_name": "000000016228.jpg",
+      "classes": [
+        "bench",
+        "horse",
+        "person",
+        "tie",
+        "train",
+        "umbrella"
+      ],
+      "url": "https://s3.amazonaws.com/images.cocodataset.org/val2017/000000016228.jpg"
+    },
+    {
+      "id": 114907,
+      "file_name": "000000114907.jpg",
+      "classes": [
+        "cow",
+        "person",
+        "truck"
+      ],
+      "url": "https://s3.amazonaws.com/images.cocodataset.org/val2017/000000114907.jpg"
+    },
+    {
+      "id": 166747,
+      "file_name": "000000166747.jpg",
+      "classes": [
+        "bench",
+        "handbag",
+        "horse",
+        "person",
+        "truck"
+      ],
+      "url": "https://s3.amazonaws.com/images.cocodataset.org/val2017/000000166747.jpg"
+    },
+    {
+      "id": 181753,
+      "file_name": "000000181753.jpg",
+      "classes": [
+        "book",
+        "bowl",
+        "chair",
+        "couch",
+        "cup",
+        "dining table",
+        "horse",
+        "vase"
+      ],
+      "url": "https://s3.amazonaws.com/images.cocodataset.org/val2017/000000181753.jpg"
+    },
+    {
+      "id": 213547,
+      "file_name": "000000213547.jpg",
+      "classes": [
+        "bottle",
+        "cake",
+        "clock",
+        "horse",
+        "person",
+        "refrigerator"
+      ],
+      "url": "https://s3.amazonaws.com/images.cocodataset.org/val2017/000000213547.jpg"
+    },
+    {
+      "id": 223188,
+      "file_name": "000000223188.jpg",
+      "classes": [
+        "clock",
+        "cow",
+        "person"
+      ],
+      "url": "https://s3.amazonaws.com/images.cocodataset.org/val2017/000000223188.jpg"
+    },
+    {
+      "id": 276024,
+      "file_name": "000000276024.jpg",
+      "classes": [
+        "cow",
+        "horse",
+        "person"
+      ],
+      "url": "https://s3.amazonaws.com/images.cocodataset.org/val2017/000000276024.jpg"
+    },
+    {
+      "id": 389451,
+      "file_name": "000000389451.jpg",
+      "classes": [
+        "boat",
+        "cow",
+        "person"
+      ],
+      "url": "https://s3.amazonaws.com/images.cocodataset.org/val2017/000000389451.jpg"
+    },
+    {
+      "id": 430073,
+      "file_name": "000000430073.jpg",
+      "classes": [
+        "chair",
+        "cow",
+        "cup",
+        "dining table",
+        "handbag",
+        "motorcycle",
+        "person"
+      ],
+      "url": "https://s3.amazonaws.com/images.cocodataset.org/val2017/000000430073.jpg"
+    },
+    {
+      "id": 462904,
+      "file_name": "000000462904.jpg",
+      "classes": [
+        "chair",
+        "dining table",
+        "horse",
+        "person",
+        "potted plant",
+        "umbrella"
+      ],
+      "url": "https://s3.amazonaws.com/images.cocodataset.org/val2017/000000462904.jpg"
+    },
+    {
+      "id": 555050,
+      "file_name": "000000555050.jpg",
+      "classes": [
+        "car",
+        "chair",
+        "couch",
+        "cow",
+        "dining table",
+        "person",
+        "traffic light"
+      ],
+      "url": "https://s3.amazonaws.com/images.cocodataset.org/val2017/000000555050.jpg"
+    }
+  ]
+}

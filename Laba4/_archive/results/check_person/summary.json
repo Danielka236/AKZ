@@ -1,0 +1,23 @@
+{
+  "variant": 7,
+  "selected": {
+    "id": 1,
+    "class_id": 0,
+    "name": "person",
+    "confidence": 0.9948021173477173,
+    "bbox": [
+      500,
+      158,
+      530,
+      232
+    ]
+  },
+  "frames": 30,
+  "fps": 10.0,
+  "evaluated_frames": 0,
+  "precision": null,
+  "mean_iou": null,
+  "suspected_loss_frames": 22,
+  "lost_gt_frames": 0,
+  "note": "PSR is a heuristic, not IoU; no automatic reinitialization."
+}

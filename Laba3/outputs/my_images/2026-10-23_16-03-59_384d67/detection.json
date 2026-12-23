@@ -1,0 +1,16 @@
+{
+  "confidence": 0.45,
+  "folder": "D:\\Labi\\AKZ\\Laba3\\outputs\\my_images\\2026-10-23_16-03-59_384d67",
+  "images": [
+    {
+      "source": "D:\\Labi\\AKZ\\Laba3\\data\\images\\test\\oxford_daisy_0821.jpg",
+      "result": "D:\\Labi\\AKZ\\Laba3\\outputs\\my_images\\2026-10-23_16-03-59_384d67\\oxford_daisy_0821.jpg.jpg",
+      "counts": {
+        "horse": 0,
+        "bicycle": 0,
+        "daisy": 2
+      },
+      "total": 2
+    }
+  ]
+}

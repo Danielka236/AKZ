@@ -1,0 +1,16 @@
+{
+  "confidence": 0.65,
+  "folder": "D:\\Labi\\AKZ\\Laba3\\outputs\\my_images\\2026-10-22_23-44-24_992581",
+  "images": [
+    {
+      "source": "D:\\Labi\\AKZ\\Laba3\\data\\images\\test\\coco_000000051309.jpg",
+      "result": "D:\\Labi\\AKZ\\Laba3\\outputs\\my_images\\2026-10-22_23-44-24_992581\\coco_000000051309.jpg.jpg",
+      "counts": {
+        "horse": 3,
+        "bicycle": 0,
+        "daisy": 0
+      },
+      "total": 3
+    }
+  ]
+}

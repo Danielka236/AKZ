@@ -1,0 +1,278 @@
+[
+  {
+    "id": 1,
+    "class_id": 0,
+    "name": "person",
+    "confidence": 0.9878812432289124,
+    "bbox": [
+      34,
+      298,
+      80,
+      422
+    ]
+  },
+  {
+    "id": 2,
+    "class_id": 0,
+    "name": "person",
+    "confidence": 0.9613869190216064,
+    "bbox": [
+      106,
+      307,
+      126,
+      365
+    ]
+  },
+  {
+    "id": 3,
+    "class_id": 0,
+    "name": "person",
+    "confidence": 0.9405702948570251,
+    "bbox": [
+      16,
+      309,
+      38,
+      380
+    ]
+  },
+  {
+    "id": 4,
+    "class_id": 0,
+    "name": "person",
+    "confidence": 0.8924503922462463,
+    "bbox": [
+      894,
+      272,
+      916,
+      321
+    ]
+  },
+  {
+    "id": 5,
+    "class_id": 0,
+    "name": "person",
+    "confidence": 0.8759419322013855,
+    "bbox": [
+      703,
+      280,
+      717,
+      323
+    ]
+  },
+  {
+    "id": 6,
+    "class_id": 0,
+    "name": "person",
+    "confidence": 0.8096504211425781,
+    "bbox": [
+      791,
+      277,
+      805,
+      323
+    ]
+  },
+  {
+    "id": 7,
+    "class_id": 0,
+    "name": "person",
+    "confidence": 0.7152016758918762,
+    "bbox": [
+      937,
+      267,
+      959,
+      317
+    ]
+  },
+  {
+    "id": 8,
+    "class_id": 0,
+    "name": "person",
+    "confidence": 0.701275110244751,
+    "bbox": [
+      80,
+      304,
+      104,
+      358
+    ]
+  },
+  {
+    "id": 9,
+    "class_id": 0,
+    "name": "person",
+    "confidence": 0.6536769866943359,
+    "bbox": [
+      748,
+      278,
+      762,
+      322
+    ]
+  },
+  {
+    "id": 10,
+    "class_id": 0,
+    "name": "person",
+    "confidence": 0.63359534740448,
+    "bbox": [
+      668,
+      282,
+      680,
+      320
+    ]
+  },
+  {
+    "id": 11,
+    "class_id": 0,
+    "name": "person",
+    "confidence": 0.5907396078109741,
+    "bbox": [
+      0,
+      303,
+      14,
+      370
+    ]
+  },
+  {
+    "id": 12,
+    "class_id": 0,
+    "name": "person",
+    "confidence": 0.4943203926086426,
+    "bbox": [
+      687,
+      281,
+      697,
+      313
+    ]
+  },
+  {
+    "id": 13,
+    "class_id": 0,
+    "name": "person",
+    "confidence": 0.4941703975200653,
+    "bbox": [
+      715,
+      282,
+      728,
+      320
+    ]
+  },
+  {
+    "id": 14,
+    "class_id": 0,
+    "name": "person",
+    "confidence": 0.3958904445171356,
+    "bbox": [
+      127,
+      306,
+      138,
+      342
+    ]
+  },
+  {
+    "id": 15,
+    "class_id": 0,
+    "name": "person",
+    "confidence": 0.3556969165802002,
+    "bbox": [
+      470,
+      295,
+      480,
+      318
+    ]
+  },
+  {
+    "id": 16,
+    "class_id": 0,
+    "name": "person",
+    "confidence": 0.34025365114212036,
+    "bbox": [
+      480,
+      295,
+      490,
+      317
+    ]
+  },
+  {
+    "id": 17,
+    "class_id": 0,
+    "name": "person",
+    "confidence": 0.30296844244003296,
+    "bbox": [
+      756,
+      277,
+      773,
+      321
+    ]
+  },
+  {
+    "id": 18,
+    "class_id": 0,
+    "name": "person",
+    "confidence": 0.2961365878582001,
+    "bbox": [
+      886,
+      274,
+      900,
+      314
+    ]
+  },
+  {
+    "id": 19,
+    "class_id": 0,
+    "name": "person",
+    "confidence": 0.29425641894340515,
+    "bbox": [
+      557,
+      289,
+      569,
+      317
+    ]
+  },
+  {
+    "id": 20,
+    "class_id": 2,
+    "name": "car",
+    "confidence": 0.5566611886024475,
+    "bbox": [
+      306,
+      299,
+      343,
+      332
+    ]
+  },
+  {
+    "id": 21,
+    "class_id": 5,
+    "name": "bus",
+    "confidence": 0.399075984954834,
+    "bbox": [
+      343,
+      278,
+      386,
+      322
+    ]
+  },
+  {
+    "id": 22,
+    "class_id": 9,
+    "name": "traffic light",
+    "confidence": 0.8225226998329163,
+    "bbox": [
+      827,
+      127,
+      881,
+      145
+    ]
+  },
+  {
+    "id": 23,
+    "class_id": 9,
+    "name": "traffic light",
+    "confidence": 0.5091963410377502,
+    "bbox": [
+      255,
+      140,
+      304,
+      161
+    ]
+  }
+]

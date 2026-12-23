@@ -1,0 +1,23 @@
+{
+  "variant": 5,
+  "selected": {
+    "id": 21,
+    "class_id": 5,
+    "name": "bus",
+    "confidence": 0.399075984954834,
+    "bbox": [
+      343,
+      278,
+      386,
+      322
+    ]
+  },
+  "frames": 188,
+  "fps": 23.976,
+  "evaluated_frames": 0,
+  "precision": null,
+  "mean_iou": null,
+  "suspected_loss_frames": 36,
+  "lost_gt_frames": 0,
+  "note": "PSR is a heuristic, not IoU; no automatic reinitialization."
+}

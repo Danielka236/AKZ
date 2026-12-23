@@ -1,0 +1,8 @@
+{
+  "url": "https://videos.pexels.com/video-files/18817460/18817460-hd_1920_1080_24fps.mp4",
+  "source_page": "https://www.pexels.com/video/a-bus-is-driving-down-a-street-in-a-city-18817460/",
+  "start_frame": 48,
+  "source_fps": 23.976023976023978,
+  "output_frames": 188,
+  "transformation": "Temporal crop; resize 1920x1080 to 960x540; silent mp4v video."
+}

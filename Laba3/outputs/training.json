@@ -1,0 +1,20 @@
+{
+  "model": "YOLO26n",
+  "classes": [
+    "horse",
+    "bicycle",
+    "daisy"
+  ],
+  "requested_epochs": 100,
+  "completed_epochs": 93,
+  "seconds_this_run": 316.51799670000037,
+  "torch": "2.14.1+cu130",
+  "cuda": "13.0",
+  "ultralytics": "8.4.183",
+  "device": "NVIDIA GeForce RTX 5060 Laptop GPU",
+  "image_size": 416,
+  "batch": 16,
+  "seed": 42,
+  "weights": "models/best.pt",
+  "best_epoch": 68
+}

@@ -1,0 +1,86 @@
+[
+  {
+    "id": 1,
+    "class_id": 0,
+    "name": "person",
+    "confidence": 0.9948021173477173,
+    "bbox": [
+      500,
+      158,
+      530,
+      232
+    ]
+  },
+  {
+    "id": 2,
+    "class_id": 0,
+    "name": "person",
+    "confidence": 0.9898964166641235,
+    "bbox": [
+      254,
+      218,
+      283,
+      307
+    ]
+  },
+  {
+    "id": 3,
+    "class_id": 0,
+    "name": "person",
+    "confidence": 0.983465313911438,
+    "bbox": [
+      638,
+      240,
+      684,
+      322
+    ]
+  },
+  {
+    "id": 4,
+    "class_id": 2,
+    "name": "car",
+    "confidence": 0.9785282611846924,
+    "bbox": [
+      733,
+      52,
+      768,
+      95
+    ]
+  },
+  {
+    "id": 5,
+    "class_id": 7,
+    "name": "truck",
+    "confidence": 0.9104536175727844,
+    "bbox": [
+      652,
+      44,
+      725,
+      100
+    ]
+  },
+  {
+    "id": 6,
+    "class_id": 16,
+    "name": "dog",
+    "confidence": 0.591273307800293,
+    "bbox": [
+      66,
+      496,
+      164,
+      529
+    ]
+  },
+  {
+    "id": 7,
+    "class_id": 32,
+    "name": "sports ball",
+    "confidence": 0.3851582109928131,
+    "bbox": [
+      319,
+      323,
+      324,
+      331
+    ]
+  }
+]
